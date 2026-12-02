@@ -11,7 +11,7 @@
   // The URL MCP clients connect to. Set it to your deployed URL, for example
   // https://<worker-name>.<your-subdomain>.workers.dev/mcp
   "vars": {
-    "MCP_RESOURCE": "http://little-wonder-youtube.huskinsdarius.workers.dev/mcp",
+    "MCP_RESOURCE": "https://little-wonder-youtube.huskinsdarius.workers.dev/mcp",
   },
   "kv_namespaces": [
     {
