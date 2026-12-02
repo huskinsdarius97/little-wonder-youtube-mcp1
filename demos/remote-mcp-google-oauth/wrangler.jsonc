@@ -16,7 +16,7 @@
   "kv_namespaces": [
     {
       "binding": "OAUTH_KV",
-      "id": "<Add-KV-ID>"
+      "id": "66af47d8cf824c44986a7b9d748b4a58"
     }
   ],
   "observability": {
