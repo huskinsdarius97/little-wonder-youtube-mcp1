@@ -148,3 +148,4 @@ The MCP Remote library enables your server to expose tools that can be invoked b
 ## Transport
 
 The server serves the Streamable HTTP transport at `/mcp`. It does not serve the deprecated SSE transport.
+
