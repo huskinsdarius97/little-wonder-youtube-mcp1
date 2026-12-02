@@ -198,19 +198,29 @@ if (!tokens.refresh_token) {
 const accessToken = tokens.access_token;
 
 	// Return back to the MCP client a new token
-	const { redirectTo } = await c.env.OAUTH_PROVIDER.completeAuthorization({
-		metadata: {
-			label: name,
-		},
-		props: {
-			accessToken,
-   refreshToken: tokens.refresh_token,
-			email,
-			name,
-		} as Props,
-		request: oauthReqInfo,
-		scope: oauthReqInfo.scope,
-		userId: id,
+	
+const userResponse = await fetch(
+  "https://www.googleapis.com/oauth2/v2/userinfo",
+  {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  }
+);
+
+if (!userResponse.ok) {
+  return c.text(
+    `Failed to fetch Google user information: ${await userResponse.text()}`,
+    500
+  );
+}
+
+const { id, name, email } = await userResponse.json() as {
+  id: string;
+  name: string;
+  email: string;
+};
+
 	});
 
 	// Clear the session binding cookie (one-time use) by creating response with headers
