@@ -1,30 +1,56 @@
+
 import { env } from "cloudflare:workers";
 import OAuthProvider from "@cloudflare/workers-oauth-provider";
 import { McpServer } from "@modelcontextprotocol/server";
-import { createMcpHandler } from "agents/mcp/server";
-import { z } from "zod";
+import {
+	createMcpHandler,
+	getMcpAuthContext,
+} from "agents/mcp/server";
+import type { Props } from "./utils";
 import { GoogleHandler } from "./google-handler";
-
-// Context from the auth process, encrypted and stored in the auth token.
-// Read it inside the server with `getMcpAuthContext()?.props`.
-export type Props = {
-	name: string;
-	email: string;
-	accessToken: string;
-};
 
 function createServer() {
 	const server = new McpServer({
-		name: "Google OAuth Proxy Demo",
-		version: "0.0.1",
+		name: "Little Wonder Crew YouTube",
+		version: "1.0.0",
 	});
 
+	const auth = getMcpAuthContext();
+	const props = auth?.props as Props | undefined;
+
 	server.registerTool(
-		"add",
-		{ inputSchema: z.object({ a: z.number(), b: z.number() }) },
-		async ({ a, b }) => ({
-			content: [{ text: String(a + b), type: "text" }],
-		}),
+		"get_youtube_connection",
+		{
+			description:
+				"Check which Google account is connected to Little Wonder Crew. Never reveal access tokens or refresh tokens.",
+		},
+		async () => {
+			if (!props?.accessToken || !props?.refreshToken) {
+				return {
+					isError: true,
+					content: [
+						{
+							type: "text",
+							text: "Google account is not connected. Complete OAuth authorization first.",
+						},
+					],
+				};
+			}
+
+			return {
+				content: [
+					{
+						type: "text",
+						text: JSON.stringify({
+							connected: true,
+							accountName: props.name,
+							accountEmail: props.email,
+							youtubeAccess: "OAuth credentials present",
+						}),
+					},
+				],
+			};
+		},
 	);
 
 	return server;
@@ -43,6 +69,7 @@ export default new OAuthProvider<Env>({
 	clientRegistrationEndpoint: "/register",
 	defaultHandler: GoogleHandler as any,
 	tokenEndpoint: "/token",
-	// The URL MCP clients connect to. Every token is bound to it.
-	resourceMetadata: { resource: env.MCP_RESOURCE },
+	resourceMetadata: {
+		resource: env.MCP_RESOURCE,
+	},
 });
