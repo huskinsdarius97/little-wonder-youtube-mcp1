@@ -189,6 +189,9 @@ app.get("/callback", async (c) => {
 	if (googleErrResponse) {
 		return googleErrResponse;
 	}
+	if (!tokens) {
+		return c.text("Failed to get tokens from Google", 500);
+	}
 
 	if (!tokens.refresh_token) {
 		return c.text(
