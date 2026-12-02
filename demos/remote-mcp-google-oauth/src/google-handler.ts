@@ -204,6 +204,7 @@ const accessToken = tokens.access_token;
 		},
 		props: {
 			accessToken,
+   refreshToken: tokens.refresh_token,
 			email,
 			name,
 		} as Props,
