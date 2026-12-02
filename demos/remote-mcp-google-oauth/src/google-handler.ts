@@ -99,34 +99,36 @@ app.post("/authorize", async (c) => {
 	}
 });
 
+
 async function redirectToGoogle(
-	request: Request,
-	env: Env,
-	stateToken: string,
-	headers: Record<string, string> = {},
+  request: Request,
+  env: Env,
+  stateToken: string,
+  headers: Record<string, string> = {},
 ) {
-	return new Response(null, {
-		headers: {
-			...headers,
-			location: getUpstreamAuthorizeUrl({
-				clientId: env.GOOGLE_CLIENT_ID,
-				hostedDomain: env.HOSTED_DOMAIN,
-				redirectUri: new URL("/callback", request.url).href,
-				scope: scope: [
-  "openid",
-  "email",
-  "profile",
-  "https://www.googleapis.com/auth/youtube.upload",
-  "https://www.googleapis.com/auth/youtube.readonly",
-  "https://www.googleapis.com/auth/yt-analytics.readonly",
-].join(" ")
-				state: stateToken,
-				upstreamUrl: "https://accounts.google.com/o/oauth2/v2/auth",
-			}),
-		},
-		status: 302,
-	});
+  return new Response(null, {
+    headers: {
+      ...headers,
+      location: getUpstreamAuthorizeUrl({
+        clientId: env.GOOGLE_CLIENT_ID,
+        hostedDomain: env.HOSTED_DOMAIN,
+        redirectUri: new URL("/callback", request.url).href,
+        scope: [
+          "openid",
+          "email",
+          "profile",
+          "https://www.googleapis.com/auth/youtube.upload",
+          "https://www.googleapis.com/auth/youtube.readonly",
+          "https://www.googleapis.com/auth/yt-analytics.readonly",
+        ].join(" "),
+        state: stateToken,
+        upstreamUrl: "https://accounts.google.com/o/oauth2/v2/auth",
+      }),
+    },
+    status: 302,
+  });
 }
+
 
 /**
  * OAuth Callback Endpoint
