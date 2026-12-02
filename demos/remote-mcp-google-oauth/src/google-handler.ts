@@ -231,8 +231,5 @@ const { id, name, email } = await userResponse.json() as {
 
 	return new Response(null, {
 		status: 302,
-		headers,
-	});
-});
 
 export { app as GoogleHandler };
