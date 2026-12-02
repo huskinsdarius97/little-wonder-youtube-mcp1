@@ -174,33 +174,28 @@ app.get("/callback", async (c) => {
 		return c.text("Missing code", 400);
 	}
 
-	const [accessToken, googleErrResponse] = await fetchUpstreamAuthToken({
-		clientId: c.env.GOOGLE_CLIENT_ID,
-		clientSecret: c.env.GOOGLE_CLIENT_SECRET,
-		code,
-		grantType: "authorization_code",
-		redirectUri: new URL("/callback", c.req.url).href,
-		upstreamUrl: "https://accounts.google.com/o/oauth2/token",
-	});
-	if (googleErrResponse) {
-		return googleErrResponse;
-	}
+	
+const [tokens, googleErrResponse] = await fetchUpstreamAuthToken({
+  clientId: c.env.GOOGLE_CLIENT_ID,
+  clientSecret: c.env.GOOGLE_CLIENT_SECRET,
+  code,
+  grantType: "authorization_code",
+  redirectUri: new URL("/callback", c.req.url).href,
+  upstreamUrl: "https://oauth2.googleapis.com/token",
+});
 
-	// Fetch the user info from Google
-	const userResponse = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
-		headers: {
-			Authorization: `Bearer ${accessToken}`,
-		},
-	});
-	if (!userResponse.ok) {
-		return c.text(`Failed to fetch user info: ${await userResponse.text()}`, 500);
-	}
+if (googleErrResponse) {
+  return googleErrResponse;
+}
 
-	const { id, name, email } = (await userResponse.json()) as {
-		id: string;
-		name: string;
-		email: string;
-	};
+if (!tokens.refresh_token) {
+  return c.text(
+    "Google did not provide a refresh token. Please revoke this app's access in your Google Account and authorize again.",
+    400,
+  );
+}
+
+const accessToken = tokens.access_token;
 
 	// Return back to the MCP client a new token
 	const { redirectTo } = await c.env.OAUTH_PROVIDER.completeAuthorization({
