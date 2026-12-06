@@ -5,6 +5,7 @@ import { createMcpHandler, getMcpAuthContext } from "agents/mcp/server";
 import { z } from "zod";
 import type { Props } from "./utils";
 import { GoogleHandler } from "./google-handler";
+import { allowlistMessage, checkAllowlist, checkPrivacyChange } from "./policy";
 
 const YT_API = "https://www.googleapis.com/youtube/v3";
 const YT_ANALYTICS_API = "https://youtubeanalytics.googleapis.com/v2/reports";
@@ -195,6 +196,10 @@ async function withYouTube(
 	if (!props?.accessToken) {
 		return fail("Google account is not connected. Complete OAuth authorization first.");
 	}
+	const access = checkAllowlist(props.email, (env as unknown as Env).ALLOWED_EMAILS, false);
+	if (!access.allowed) {
+		return fail(allowlistMessage(access.reason));
+	}
 	try {
 		return await run(createGoogleClient(props));
 	} catch (error) {
@@ -218,7 +223,7 @@ function isoDate(daysAgo: number) {
 function createServer() {
 	const server = new McpServer({
 		name: "Little Wonder Crew YouTube",
-		version: "1.2.0",
+		version: "1.3.0",
 	});
 
 	const auth = getMcpAuthContext();
@@ -234,6 +239,10 @@ function createServer() {
 		async () => {
 			if (!props?.accessToken || !props?.refreshToken) {
 				return fail("Google account is not connected. Complete OAuth authorization first.");
+			}
+			const access = checkAllowlist(props.email, (env as unknown as Env).ALLOWED_EMAILS, false);
+			if (!access.allowed) {
+				return fail(allowlistMessage(access.reason));
 			}
 			return ok({
 				connected: true,
@@ -362,7 +371,7 @@ function createServer() {
 		"update_video",
 		{
 			description:
-				"Change an existing video's details: title, description, tags, category, privacy, Made for Kids and the AI (altered or synthetic content) label. Only the fields you pass change; everything else is kept. Changing privacy to public or unlisted makes the video visible, so only do it after the channel owner has said yes.",
+				"Change an existing video's details: title, description, tags, category, privacy, Made for Kids and the AI (altered or synthetic content) label. Only the fields you pass change; everything else is kept. The server refuses to make a video public or unlisted: the channel owner publishes in YouTube Studio.",
 			inputSchema: z.object({
 				videoId: z.string().min(5).describe("The YouTube video ID, e.g. 07w0MNIr3gc."),
 				title: z.string().min(1).max(100).optional(),
@@ -400,6 +409,11 @@ function createServer() {
 					input.containsSyntheticMedia !== undefined;
 				if (!wantsSnippet && !wantsStatus) {
 					return fail("Nothing to change: pass at least one field to update.");
+				}
+
+				const privacyBlock = checkPrivacyChange(input.privacyStatus, video.status.privacyStatus);
+				if (privacyBlock) {
+					return fail(privacyBlock);
 				}
 
 				const parts: string[] = [];

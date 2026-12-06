@@ -17,6 +17,7 @@ import {
 	validateCSRFToken,
 	validateOAuthState,
 } from "./workers-oauth-utils";
+import { allowlistMessage, checkAllowlist } from "./policy";
 
 const app = new Hono<{ Bindings: Env & { OAUTH_PROVIDER: OAuthHelpers } }>();
 
@@ -229,6 +230,12 @@ app.get("/callback", async (c) => {
 
 	if (!id || !name || !email) {
 		return c.text("Google account information was incomplete", 500);
+	}
+
+	const access = checkAllowlist(email, c.env.ALLOWED_EMAILS, true);
+	if (!access.allowed) {
+		console.warn("Sign-in refused by allowlist:", access.reason);
+		return c.text(allowlistMessage(access.reason), 403);
 	}
 
 	const { redirectTo } =
