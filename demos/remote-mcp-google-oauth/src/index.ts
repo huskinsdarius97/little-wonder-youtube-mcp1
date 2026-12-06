@@ -180,7 +180,8 @@ function summarizeVideo(video: VideoResource) {
 		duration: video.contentDetails?.duration,
 		privacyStatus: video.status?.privacyStatus,
 		madeForKids: video.status?.madeForKids,
-		containsSyntheticMedia: video.status?.containsSyntheticMedia ?? false,
+		// YouTube echoes the AI label only in write responses; videos.list never returns it.
+		aiLabel: video.status?.containsSyntheticMedia ?? "not reported by YouTube on read",
 		views: toNumber(video.statistics?.viewCount),
 		likes: toNumber(video.statistics?.likeCount),
 		comments: toNumber(video.statistics?.commentCount),
@@ -223,7 +224,7 @@ function isoDate(daysAgo: number) {
 function createServer() {
 	const server = new McpServer({
 		name: "Little Wonder Crew YouTube",
-		version: "1.3.0",
+		version: "1.3.1",
 	});
 
 	const auth = getMcpAuthContext();
@@ -257,7 +258,7 @@ function createServer() {
 		"list_youtube_videos",
 		{
 			description:
-				"List the newest videos on the connected YouTube channel with privacy, Made for Kids, AI-label status and view, like and comment counts.",
+				"List the newest videos on the connected YouTube channel with privacy, Made for Kids and view, like and comment counts. YouTube does not report the AI label when listing videos; it is confirmed only in update_video's response.",
 			inputSchema: z.object({
 				maxResults: z.number().int().min(1).max(50).default(10).describe("How many videos to return (1-50)."),
 			}),
